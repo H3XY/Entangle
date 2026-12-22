@@ -266,3 +266,37 @@ def test_exact_subset_purities_and_pure_state_symmetry():
         assert np.allclose(P[k, [(1 << q) - 1 for q in range(n)]], reduced_purities(d.states[k, :, 0], n))
         for m in range(1, full):                               # Tr rho_A^2 = Tr rho_Abar^2 for pure states
             assert P[k, m - 1] == pytest.approx(P[k, (full ^ m) - 1])
+
+
+def test_stage8_hardware_counts_reproduce_the_exact_model():
+    """Noise-free sampling of the stage 8 hardware circuits, read by the hardware analysis code, gives
+    the exact P(class 1) and the true subsystem purities."""
+    from types import SimpleNamespace
+
+    from qiskit.primitives import StatevectorSampler
+
+    import stage8_hardware as hw
+    from stage8_shallow_purity import exact_subset_purities
+    n, shots = 2, 6000
+    data, model, clf = hw.prepare(SimpleNamespace(qubits=n, depth=2, test=2, calibrate=2, seed=1))
+    qnn, sh = hw.circuits(data, model, clf.weights, n)
+    counts = [r.data.meas.get_counts() for r in StatevectorSampler(seed=3).run(qnn + sh, shots=shots).result()]
+    odd = hw.counts_array(counts[:4], 4 ** n)[:, np.asarray(model.readout, bool)].sum(1)
+    assert np.allclose(odd / shots, clf.raw_proba(data.states), atol=0.03)
+    cells = hw.counts_array(counts[4:], 2 ** n).reshape(4, 3 ** n, 2 ** n)
+    p, sub = hw.features(odd, cells, shots, 9 * shots, n, np.random.default_rng(0))
+    assert np.allclose(sub, exact_subset_purities(data.states, n), atol=0.04)
+    for A, c in zip(data.states, cells):              # setting order and bit order
+        for s, row in zip(hw.all_settings(n), c):
+            assert np.allclose(row / shots, hw.basis_probs(A, n, s), atol=0.035)
+
+
+@pytest.mark.parametrize("source,has_stage8", [("ibm", True), ("FakeMarrakesh", False)])
+def test_offline_replay_loads_with_jobs_from_several_devices(monkeypatch, source, has_stage8):
+    from entangle import ibm
+    monkeypatch.setattr(ibm, "REPLAY", None)
+    ibm.set_replay(source)
+    assert ("stage8 ibm_fez" in ibm.REPLAY) == has_stage8
+    assert any(label.startswith("stage7") for label in ibm.REPLAY)
+    for record, counts, circuits in ibm.REPLAY.values():
+        assert len(counts) == len(circuits) == record["circuits"]

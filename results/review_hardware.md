@@ -89,5 +89,6 @@ Full per-qubit values (T1, T2, readout, sx and CZ errors) are in each results JS
 | dbp128k4148s739tpcv0 | stage4 run 2 entanglement, 2 qubits snapshots | 2026-11-09T18:29:53 | 504 | 28224 | 10.9 | 11 |
 | dbp12g5t7fqc7388jp20 | stage4 run 2 Ising phases, 4 qubits QCNN | 2026-11-09T18:30:24 | 56 | 28672 | 11.0 | 10 |
 | dbp12lc4148s739tpdm0 | stage4 run 2 Ising phases, 4 qubits snapshots | 2026-11-09T18:30:45 | 112 | 28672 | 11.0 | 10 |
+| dcku9fsf4m3s73cgpod0 | stage8 ibm_fez | 2026-12-22T02:47:22 | 2800 | 151100 | 45.1 | 47 |
 
-Total billed in this campaign: 149 s. (The earlier 280-circuit run of 8–9 Nov predates the job log.)
+Total billed in this campaign: 196 s. (The earlier 280-circuit run of 8–9 Nov predates the job log.)

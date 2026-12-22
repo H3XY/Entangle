@@ -77,6 +77,8 @@ def main():
         download(service, j["job_id"])
     if args.replay:
         for k, j in enumerate(jobs):
+            if args.replay.lower().replace("fake", "ibm_") != j["backend"]:
+                continue   # the circuits are mapped to another device's qubits and couplers
             replay(j["job_id"], args.replay, args.seed + k)
 
 
