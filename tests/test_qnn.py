@@ -289,3 +289,14 @@ def test_stage8_hardware_counts_reproduce_the_exact_model():
     for A, c in zip(data.states, cells):              # setting order and bit order
         for s, row in zip(hw.all_settings(n), c):
             assert np.allclose(row / shots, hw.basis_probs(A, n, s), atol=0.035)
+
+
+@pytest.mark.parametrize("source,has_stage8", [("ibm", True), ("FakeMarrakesh", False)])
+def test_offline_replay_loads_with_jobs_from_several_devices(monkeypatch, source, has_stage8):
+    from entangle import ibm
+    monkeypatch.setattr(ibm, "REPLAY", None)
+    ibm.set_replay(source)
+    assert ("stage8 ibm_fez" in ibm.REPLAY) == has_stage8
+    assert any(label.startswith("stage7") for label in ibm.REPLAY)
+    for record, counts, circuits in ibm.REPLAY.values():
+        assert len(counts) == len(circuits) == record["circuits"]
