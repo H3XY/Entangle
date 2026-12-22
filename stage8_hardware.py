@@ -24,6 +24,7 @@ Usage:
     python stage8_hardware.py --fake                       # FakeMarrakesh noise model, no account
     python stage8_hardware.py --noise-from ibm_fez         # noise model from the live calibration, not billed
     python stage8_hardware.py --backend ibm_fez --tag ibm_fez   # real device, asks first
+    python stage8_hardware.py --repeat ibm_fez --tag ibm_fez_run2   # same circuits again, asks first
     python stage8_hardware.py --reanalyse ibm_fez          # redo the analysis from the saved counts
 
 Real runs go through the budget guard in entangle/ibm.py (--floor, --cap).
@@ -258,10 +259,19 @@ def measure(args, tag, data, model, clf):
     else:
         backend = ibm.get_backend(args.fake, args.backend_fake, args.backend, min_qubits=2 * n + 2)
     budget = None if args.fake else ibm.Budget(floor=args.floor, cap=args.cap)
-    qnn, sh = circuits(data, model, clf.weights, n)
-    layout, score = (args.layout, None) if args.layout else choose_layout(backend, qnn[:6])
-    isa_q = ibm.transpile(backend, qnn, 0, initial_layout=layout)
-    isa_s = ibm.transpile(backend, sh, 0, initial_layout=layout[:n + 1])
+    if args.repeat:   # the archived circuits of an earlier run, gate for gate: no new transpilation
+        from fetch_ibm_results import load_circuits
+        with gzip.open(raw_path(args.repeat), "rt") as f:
+            first = json.load(f)
+        layout, score = first["layout"], first["log_fidelity_estimate"]
+        isa = load_circuits(first["job"]["job_id"])
+        assert len(isa) == len(data.y) * (1 + 3 ** n)
+        isa_q, isa_s = isa[:len(data.y)], isa[len(data.y):]
+    else:
+        qnn, sh = circuits(data, model, clf.weights, n)
+        layout, score = (args.layout, None) if args.layout else choose_layout(backend, qnn[:6])
+        isa_q = ibm.transpile(backend, qnn, 0, initial_layout=layout)
+        isa_s = ibm.transpile(backend, sh, 0, initial_layout=layout[:n + 1])
     shots_q, per = args.copies // 2, args.copies // 3 ** n
     print(f"  qubits {layout}; {len(isa_q)} QNN circuits x {shots_q} shots, {len(isa_s)} shadow x {per}", flush=True)
     counts, info = ibm.run_pubs(backend, isa_q + isa_s, [shots_q] * len(isa_q) + [per] * len(isa_s), seed=args.seed,
@@ -350,6 +360,7 @@ def main():
     p.add_argument("--boot", type=int, default=400)
     p.add_argument("--layout", type=int, nargs="+", help="2(n + 1) physical qubits (default: best estimated)")
     p.add_argument("--tag", help="output name suffix")
+    p.add_argument("--repeat", metavar="TAG", help="submit the archived circuits of this earlier run again, unchanged")
     p.add_argument("--reanalyse", metavar="TAG", help="no device: redo the analysis from the saved counts")
     p.add_argument("--floor", type=float, default=125.0, help="least quantum seconds the account must keep")
     p.add_argument("--cap", type=float, default=70.0, help="most quantum seconds this run may spend")
@@ -362,8 +373,8 @@ def main():
     if args.noise_from:
         args.tag = args.tag or f"{args.noise_from}_noise_model"
     tag = args.reanalyse or args.tag or (args.backend_fake.lower() if args.fake else "ibm")
-    if args.reanalyse:
-        with gzip.open(raw_path(tag), "rt") as f:
+    if args.reanalyse or args.repeat:
+        with gzip.open(raw_path(args.reanalyse or args.repeat), "rt") as f:
             saved = json.load(f)["settings"]
         for k in ("qubits", "depth", "test", "calibrate", "copies", "seed"):
             setattr(args, k, saved[k])
