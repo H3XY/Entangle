@@ -41,7 +41,7 @@ Mean curve over seeds, interpolated linearly in log2(copies); per seed in bracke
 
 ## Growth with qubits: log2(copies needed) vs n
 
-Least-squares slope of log2(copies for the target) against n, fitted per seed; mean, 95% t-interval over seeds, and per-seed slopes. 1 = doubling per qubit. Theory for the best single-copy strategy: 0.5 (Theta(2^(n/2)), Chen, Cotler, Huang & Li 2022).
+Least-squares slope of log2(copies for the target) against n, fitted per seed; mean, 95% t-interval over seeds, and per-seed slopes. 1 = doubling per qubit. For reference, the proven single-copy lower bound for pure vs maximally mixed states, Omega(2^(n/2)) (Chen, Cotler, Huang & Li 2022), is a slope of 0.5; it does not directly cover the rank-2 mixed states used here.
 
 | Depth | Method | Slope, n = 2-6 | Per seed | Slope, n >= 3 | Per seed |
 |---|---|---|---|---|---|

@@ -3,11 +3,11 @@
 Data: Haar-random pure states vs random rank-2 mixed states (Tr rho^2 in
 [0.5, 0.58]) on n = 2-6 qubits. Both classes average to the maximally mixed
 state, and their single-qubit marginals become indistinguishable as n grows:
-only the purity of the whole state separates them. This is the setting where
-theory proves an exponential gap (Huang, Kueng & Preskill 2021; Chen, Cotler,
-Huang & Li 2022): any strategy that measures one copy at a time needs a number
-of copies growing exponentially with n, while measuring two copies together
-(the SWAP test) needs O(1).
+only the purity of the whole state separates them. Theory proves an
+exponential gap for the closely related task of telling pure from MAXIMALLY MIXED
+states (Huang, Kueng & Preskill 2021; Chen, Cotler, Huang & Li 2022): any strategy
+that measures one copy at a time needs a number of copies growing exponentially
+with n, while measuring two copies together (the SWAP test) needs O(1).
 
 Models:
   QNN 2-copy (parity)         a trainable block on each pair (q_i, q_i'), class 1 if an odd
@@ -18,7 +18,7 @@ Models:
   QNN 1-copy                  linear in rho, so it cannot see purity (control)
   Classical                   logistic regression / RBF SVM / MLP on classical-shadow estimates
                               of the global purity and the single-qubit purities, from random
-                              Pauli snapshots (the best known single-copy strategy)
+                              Pauli snapshots (stage 8 adds a stronger single-copy baseline)
 
 Main output: test accuracy vs copies of each test state, and the number of copies
 each approach needs to reach --target accuracy, for every n.

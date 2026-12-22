@@ -15,8 +15,8 @@ states) is the easy control; "haar" reruns the stage 5 states with this script's
 
 Purity is unitary-invariant, so the 2-copy SWAP-test model does not care about the depth. The
 single-copy side does: at shallow depth the mixedness stays inside the light cone of qubit s, so
-local measurements may see it. The theory behind stage 5's exponential gap assumes (approximate)
-2-designs, which shallow circuits only become at depth growing with n. This stage measures
+local measurements may see it. The proofs of an exponential single-copy cost are for Haar-random
+pure vs maximally mixed states, not for shallow circuits or rank-2 mixtures. This stage measures
 where the gap survives.
 
 Models (each seed, each n):
@@ -168,8 +168,9 @@ def summarise(jobs, args):
 
 def slopes(res, args):
     """log2(copies needed) vs n: least-squares slope per seed (n = all sizes, and n >= 3), mean, and
-    the 95% t-interval over seeds. Slope 1 = doubling per qubit; theory for the best single-copy
-    strategy is 0.5 (Theta(2^(n/2)))."""
+    the 95% t-interval over seeds. Slope 1 = doubling per qubit. The proven single-copy
+    lower bound for pure vs MAXIMALLY MIXED states, Omega(2^(n/2)), is slope 0.5; it does not
+    directly cover the rank-2 mixed states used here."""
     from scipy import stats
     out = {}
     for d in args.depths:
@@ -221,8 +222,9 @@ def write_outputs(res, jobs, args, plan=None):
           report.md_table(["Qubits", "Depth"] + list(METHODS), need_rows), "",
           "## Growth with qubits: log2(copies needed) vs n", "",
           "Least-squares slope of log2(copies for the target) against n, fitted per seed; mean, 95% t-interval "
-          "over seeds, and per-seed slopes. 1 = doubling per qubit. Theory for the best single-copy strategy: "
-          "0.5 (Theta(2^(n/2)), Chen, Cotler, Huang & Li 2022).", "",
+          "over seeds, and per-seed slopes. 1 = doubling per qubit. For reference, the proven single-copy "
+          "lower bound for pure vs maximally mixed states, Omega(2^(n/2)) (Chen, Cotler, Huang & Li 2022), "
+          "is a slope of 0.5; it does not directly cover the rank-2 mixed states used here.", "",
           report.md_table(["Depth", "Method", f"Slope, n = {args.qubits[0]}-{args.qubits[-1]}", "Per seed",
                            "Slope, n >= 3", "Per seed"],
                           [[d, m] + sum(([fmt_slope(fits[str(d)][m][k]),

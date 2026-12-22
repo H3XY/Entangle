@@ -38,9 +38,10 @@ estimates of the global and single-qubit purities) needs 128 copies of each stat
 at 2 qubits and 4,096 at 6 qubits, roughly doubling per added qubit. That method
 is not optimal: a stronger single-copy baseline (shadow estimates of the purity of
 every subsystem, stage 8) needs about 470 at 6 qubits and grows about 1.5× per
-qubit (log2 slope 0.60 [0.58, 0.62]). That is closer to, but still above, the √2
-per qubit (slope 0.5) that theory gives for the best single-copy strategy
-(Θ(2^{n/2}), Chen, Cotler, Huang & Li 2022), so it is not optimal either. The two-copy QNN needs
+qubit (log2 slope 0.60 [0.58, 0.62]). It may not be optimal either. For the closely
+related task of telling pure from *maximally mixed* states, single-copy methods
+provably need at least of order 2^{n/2} copies (Chen, Cotler, Huang & Li 2022); we
+know of no proven rate for the rank-2 mixed states used here. The two-copy QNN needs
 16–32 copies at every size (16–64 per seed). **With shallow circuits** (stage 8:
 random brickwork circuits of 1–8 CZ layers, which hardware can run) the picture is
 the same from one layer on: the QNN needs about 20 copies at every size and depth,
@@ -243,10 +244,12 @@ meet by 256 copies.
 ### Stage 5: a global property (pure or mixed?)
 
 Stages 1–3 use labels that depend on single-qubit properties, which classical
-shadows estimate cheaply. Stage 5 tests the case where theory proves an
-exponential separation (Huang, Kueng & Preskill 2021; Chen, Cotler, Huang & Li
-2022): telling **Haar-random pure states** from **random rank-2 mixed states**
-(Tr ρ² between 0.5 and 0.58), on 2–6 qubits. Both classes average to the
+shadows estimate cheaply. Stage 5 is modelled on a case where theory proves an
+exponential separation: telling Haar-random pure states from the maximally mixed
+state (Huang, Kueng & Preskill 2021; Chen, Cotler, Huang & Li 2022). Our task is a
+variant of it, which those proofs do not directly cover: telling **Haar-random pure
+states** from **random rank-2 mixed states** (Tr ρ² between 0.5 and 0.58), on 2–6
+qubits. Both classes average to the
 maximally mixed state, and their single-qubit marginals become alike as n grows.
 Only the purity of the whole state separates them.
 
@@ -257,9 +260,7 @@ Only the purity of the whole state separates them.
 - **Classical shadows.** Random-Pauli snapshots turned into an unbiased estimate of
   the *global* purity, plus single-qubit purities, with the best of 3 learners.
   A rank-4 factorisation makes the estimator about 6ⁿ·4n operations instead of
-  S²·n. **This is not the best single-copy strategy.** Its cost grows about 2ⁿ,
-  while the optimal single-copy cost is Θ(2^{n/2}) (Chen, Cotler, Huang & Li
-  2022). Stage 8 adds a stronger baseline, shadow estimates of the purity of every
+  S²·n. **This is not the best single-copy strategy.** Stage 8 adds a stronger baseline, shadow estimates of the purity of every
   subsystem, which needs about 5× fewer copies at 6 qubits on these same Haar
   states. The stage 5 tables below keep the original baseline.
 - Mixed states are handled as purifications (ρ = AA†) in the simulator and the
@@ -559,8 +560,10 @@ And at depth 2, by size:
   - The stage 5 baseline has a slope of 1.18–1.34 per qubit, more than doubling.
   - The all-subsystem baseline has a slope of 0.41 [0.31, 0.50] at depth 1,
     0.67–0.71 at depths 2–8, and 0.60 [0.58, 0.62] on Haar states.
-  - Theory gives 0.5 for the best single-copy strategy. Several of these
-    intervals exclude 0.5, so the all-subsystem baseline is not optimal either.
+  - For reference, the proven single-copy lower bound for pure vs *maximally mixed*
+    states corresponds to a slope of 0.5 (Chen, Cotler, Huang & Li 2022). It does
+    not directly cover rank-2 mixed states, so we cannot say how far the
+    all-subsystem baseline is from the best single-copy method.
   - The QNN's slopes are 0.02–0.09, with intervals that include 0.
 - **At 2 CZ layers, shallow states are already as hard as Haar states**
   (548 vs 469 copies at 6 qubits). The gap over the QNN is about 13× at 1 layer
@@ -569,7 +572,7 @@ And at depth 2, by size:
   baseline needs 469 copies at 6 qubits, against about 2,500 for the stage 5
   baseline on the same draws (4,096 on stage 5's power-of-2 grid). The gap to the
   QNN is real and grows with n, but against this baseline by about 1.5× per qubit,
-  not 2×. Against an optimal single-copy strategy, theory puts it at √2 per qubit.
+  not 2×. A better single-copy method could shrink it further.
 - **How visible is the label without the global purity?** With exact, infinite-copy
   purities of single qubits, the best learner reaches 0.63–0.87 at 6 qubits and
   depth ≥ 1, so the mixedness is partly visible locally. With exact purities of all
@@ -588,8 +591,7 @@ per (n, depth) for FakeMarrakesh:
 - Mixed circuits are one layer deeper, because the transpiler drops the pure
   states' RY(0). That costs one single-qubit gate, not a two-qubit one.
 - A stage-7-sized run (80 states, 1,024 copies each) is estimated at about 37 s of
-  quantum time. The account has about 37 s of the 600 s rolling window left until
-  the 8–9 Nov jobs roll off (around 6–9 Dec), so nothing has been submitted.
+  quantum time. Nothing has been submitted.
 
 Full tables: [results/stage8_shallow_purity.md](results/stage8_shallow_purity.md),
 [results/stage8_hardware_plan.md](results/stage8_hardware_plan.md).
@@ -820,10 +822,10 @@ results/         JSON, Markdown tables and charts for every stage, dependency au
 - **Small systems.** We test 2–4 qubits for entanglement (8 with two copies),
   4–8 for Ising and 2–6 for purity (12 with two copies), all simulated exactly.
   The exponential trends in stages 5 and 8 are measured over five sizes, which is
-  not a proof of scaling; the cited papers provide that. Stage 5's classical
-  baseline grows faster than the optimal single-copy strategy, so its 2× per qubit
-  overstates the gap. Stage 8's all-subsystem baseline (about 1.5× per qubit) is
-  closer to the theoretical √2, but still above it.
+  not a proof of scaling. The cited papers prove an exponential separation for pure
+  vs maximally mixed states, not for the rank-2 mixed states used here. Stage 5's
+  2× per qubit overstates the gap: stage 8's all-subsystem baseline grows about
+  1.5× per qubit, and a better single-copy method may exist.
 - **Stage 5 states are Haar-random,** chosen because the theory is cleanest for
   them. Preparing Haar-random states needs circuits whose depth grows
   exponentially, so only the 2-qubit case has run on hardware (stage 7). Stage 8

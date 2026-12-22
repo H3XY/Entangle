@@ -256,8 +256,8 @@ def make_purity_data(n, num_states, seed=0, w_range=(0.3, 0.7)):
     w uniform in w_range, so Tr(rho^2) = w^2 + (1 - w)^2 is in [0.5, 0.58].
     Both classes average to the maximally mixed state, and for growing n their
     single-qubit marginals both approach maximally mixed: only a global property
-    (the purity of the whole state) separates them. Theory: any strategy that
-    measures one copy at a time needs a number of copies growing exponentially
+    (the purity of the whole state) separates them. Theory, for the related task
+    of pure vs maximally mixed states: any strategy that measures one copy at a time needs a number of copies growing exponentially
     with n; a two-copy SWAP test needs O(1) (Huang, Kueng & Preskill 2021;
     Chen, Cotler, Huang & Li 2022).
     """
