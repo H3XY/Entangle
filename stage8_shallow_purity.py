@@ -286,7 +286,8 @@ def plot(res, args):
 # Hardware plan (transpile only)
 # --------------------------------------------------------------------------- #
 
-def hardware_circuits(model, weights, prep, n):
+def hardware_circuits(model, weights, prep, n, setting=None):
+    """(two-copy QNN circuit, shadow circuit measured in `setting`, default Y on every qubit)."""
     from qiskit import ClassicalRegister, QuantumCircuit, QuantumRegister
     q = QuantumRegister(2 * (n + 1), "q")
     c = ClassicalRegister(2 * n, "meas")
@@ -298,9 +299,12 @@ def hardware_circuits(model, weights, prep, n):
     qnn.measure(system, list(range(2 * n)))
     sh = QuantumCircuit(QuantumRegister(n + 1, "q"), ClassicalRegister(n, "meas"))
     sh.compose(prep, inplace=True)
-    for k in range(n):                       # worst-case setting: every qubit in Y
-        sh.sdg(k)
-        sh.h(k)
+    for k in range(n):                       # default: the worst-case setting, every qubit in Y
+        b = 1 if setting is None else setting[k]                    # 0 X, 1 Y, 2 Z
+        if b == 1:
+            sh.sdg(k)
+        if b != 2:
+            sh.h(k)
     sh.measure(range(n), range(n))
     return qnn, sh
 
