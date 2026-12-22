@@ -22,8 +22,9 @@ its class) and shots, and refit the readouts.
 
 Usage:
     python stage8_hardware.py --fake                       # FakeMarrakesh noise model, no account
-    python stage8_hardware.py --backend ibm_marrakesh      # real device, asks first
-    python stage8_hardware.py --reanalyse ibm              # redo the analysis from the saved counts
+    python stage8_hardware.py --noise-from ibm_fez         # noise model from the live calibration, not billed
+    python stage8_hardware.py --backend ibm_fez --tag ibm_fez   # real device, asks first
+    python stage8_hardware.py --reanalyse ibm_fez          # redo the analysis from the saved counts
 
 Real runs go through the budget guard in entangle/ibm.py (--floor, --cap).
 """
@@ -251,7 +252,11 @@ def raw_path(tag):
 def measure(args, tag, data, model, clf):
     """Submit one job and save its raw counts before anything else can fail."""
     n = args.qubits
-    backend = ibm.get_backend(args.fake, args.backend_fake, args.backend, min_qubits=2 * n + 2)
+    if args.noise_from:   # reads the device's current calibration; runs locally and submits nothing
+        from qiskit_aer import AerSimulator
+        backend = AerSimulator.from_backend(ibm.get_backend(False, backend=args.noise_from), seed_simulator=args.seed)
+    else:
+        backend = ibm.get_backend(args.fake, args.backend_fake, args.backend, min_qubits=2 * n + 2)
     budget = None if args.fake else ibm.Budget(floor=args.floor, cap=args.cap)
     qnn, sh = circuits(data, model, clf.weights, n)
     layout, score = (args.layout, None) if args.layout else choose_layout(backend, qnn[:6])
@@ -332,7 +337,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--fake", action="store_true")
     p.add_argument("--backend-fake", default="FakeMarrakesh")
-    p.add_argument("--backend", default="ibm_marrakesh")
+    p.add_argument("--noise-from", metavar="DEVICE", help="simulate with a noise model built from this device's "
+                   "current calibration (needs an account, submits nothing)")
+    p.add_argument("--backend", default="ibm_fez")
     p.add_argument("--qubits", type=int, default=3)
     p.add_argument("--depth", type=int, default=2)
     p.add_argument("--test", type=int, default=60)
@@ -351,6 +358,9 @@ def main():
     p.add_argument("--yes", action="store_true")
     args = p.parse_args()
     t0 = time.time()
+    args.fake = args.fake or bool(args.noise_from)
+    if args.noise_from:
+        args.tag = args.tag or f"{args.noise_from}_noise_model"
     tag = args.reanalyse or args.tag or (args.backend_fake.lower() if args.fake else "ibm")
     if args.reanalyse:
         with gzip.open(raw_path(tag), "rt") as f:

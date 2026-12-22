@@ -51,7 +51,9 @@ and classical shadows with the same readout flexibility about 128. That is a rat
 of about 2.5–2.9, and the hierarchical-bootstrap intervals stay above 1. The
 noise-free ratio for the same setup is about 6. The device point estimates are
 smaller, but with broad uncertainty: the intervals overlap. This is a preliminary
-2-qubit illustration. In every stage
+2-qubit illustration. **With 3-qubit shallow-circuit states** (stage 8, `ibm_fez`, one
+run) the two-copy test needs about 80 copies and the better of two shadow baselines
+about 400, a ratio of 5.2 [2.2, 16.0]; without noise it is about 17. In every stage
 the advantage comes from measuring two copies together, not from the trainable
 circuit.
 
@@ -490,7 +492,7 @@ for run 1 and [−3.1, 0.6] for run 2.
 
 At 2 qubits, single-copy shadows are cheap, so the gap is a constant factor. The exponential gap in stage 5 needs more qubits, which means deeper
 preparation circuits than this device can run cleanly. Stage 8 replaces the
-Haar-random states with shallow circuits that can run at 3–4 qubits. Results:
+Haar-random states with shallow circuits, and has run at 3 qubits. Results:
 [results/stage7_hardware_purity_ibm.md](results/stage7_hardware_purity_ibm.md),
 [results/review_hardware.md](results/review_hardware.md).
 
@@ -581,7 +583,7 @@ And at depth 2, by size:
   methods can see the label. What makes them expensive is estimating those
   purities.
 
-**Hardware plan (nothing run).** `--plan` transpiles 20 pure and 20 mixed states
+**Hardware plan.** `--plan` transpiles 20 pure and 20 mixed states
 per (n, depth) for FakeMarrakesh:
 
 - At depth 2, the two-copy circuit needs 14, 21 and about 31 two-qubit gates at
@@ -591,10 +593,44 @@ per (n, depth) for FakeMarrakesh:
 - Mixed circuits are one layer deeper, because the transpiler drops the pure
   states' RY(0). That costs one single-qubit gate, not a two-qubit one.
 - A stage-7-sized run (80 states, 1,024 copies each) is estimated at about 37 s of
-  quantum time. Nothing has been submitted.
+  quantum time.
+
+**On real hardware: `ibm_fez`, 3 qubits, depth 2** (21 Dec 2026, one job, 47 s of
+quantum time). [stage8_hardware.py](stage8_hardware.py) measures 60 test and 40
+calibration states with both methods, 1,024 copies per state and method, on the same
+qubits. Readouts are refitted on the calibration states. The copy counts below are
+per test state and leave out the copies spent on calibration.
+
+![Stage 8 on ibm_fez](results/stage8_hardware_ibm_fez.png)
+
+Copies for 90% accuracy, as bootstrap medians with 95% intervals (400 resamplings of
+states and shots), and the ratio to the QNN:
+
+| Data | QNN 2-copy | Shadows: global + local | Shadows: all subsystems | Ratio, global + local | Ratio, all subsystems |
+|---|---|---|---|---|---|
+| Noise-free | 13 [8, 23] | 256 [128, 512] | 225 [124, 380] | 19.0 [9.5, 38.5] | 16.6 [8.0, 32.0] |
+| Noise model of `ibm_fez` | 42 [21, 81] | 406 [226, 891] | 304 [169, 724] | 9.9 [3.9, 26.8] | 8.0 [2.9, 22.6] |
+| **`ibm_fez`** | **81 [38, 156]** | **512 [242, 1024]** | **406 [223, 1024]** | **6.7 [2.8, 18.0]** | **5.2 [2.2, 16.0]** |
+
+- **The two-copy test keeps its lead on the device,** against both baselines, in every
+  one of the 400 resamplings. At 128 copies it is 0.95 accurate, against 0.76 for the
+  better baseline.
+- **Noise costs the QNN more:** about 6× as many copies as without noise, against
+  about 2× for shadows. Its circuits have 27 two-qubit gates against about 10.
+- **The device is noisier than its noise model.** The model was built from the
+  device's calibration minutes after the run, on the same qubits. The QNN's
+  P(class 1) moves by +0.108 (pure) and +0.043 (mixed) on the device, against +0.068
+  and +0.033 in the model.
+- **What this does not show.** It is one run, one device, one size and one depth, so it
+  says nothing about run-to-run spread or how the gap grows with qubits. It is not
+  comparable with stage 7, which used different states and another device. The upper
+  ends of the shadow intervals sit at the 1,024-copy limit: 1–2% of the resamplings
+  never reached 90% and are counted as 1,024.
 
 Full tables: [results/stage8_shallow_purity.md](results/stage8_shallow_purity.md),
-[results/stage8_hardware_plan.md](results/stage8_hardware_plan.md).
+[results/stage8_hardware_plan.md](results/stage8_hardware_plan.md),
+[results/stage8_hardware_ibm_fez.md](results/stage8_hardware_ibm_fez.md),
+[results/stage8_hardware_ibm_fez_noise_model.md](results/stage8_hardware_ibm_fez_noise_model.md).
 
 ### Stage 6: a toy lattice gauge theory (not Yang–Mills)
 
@@ -754,6 +790,8 @@ python stage6_gauge.py                 # ~1 min  Z2 lattice gauge theory: gap, c
 python stage7_hardware_purity.py --fake  # ~1 min pure vs mixed on the FakeMarrakesh noise model
 python stage8_shallow_purity.py        # ~21 min pure vs mixed with shallow random circuits (10 workers)
 python stage8_shallow_purity.py --plan --qubits 2 3 4 --depths 1 2 4   # hardware circuit cost, transpile only
+python stage8_hardware.py --fake       # ~1 min  stage 8 at 3 qubits on the FakeMarrakesh noise model
+python stage8_hardware.py --reanalyse ibm_fez  # stage 8 device results from the saved counts, no account needed
 python review_seeds.py --stage 1       # ~2 min  5-seed uncertainty (also --stage 2, 5, 6)
 python review_gradients.py             # ~20 min gradient variance vs qubits (barren-plateau check)
 python review_hardware.py              # summary of every hardware run, real vs fake
@@ -829,8 +867,8 @@ results/         JSON, Markdown tables and charts for every stage, dependency au
 - **Stage 5 states are Haar-random,** chosen because the theory is cleanest for
   them. Preparing Haar-random states needs circuits whose depth grows
   exponentially, so only the 2-qubit case has run on hardware (stage 7). Stage 8
-  repeats the test with shallow random circuits, in simulation only so far; its
-  hardware circuits are planned (FakeMarrakesh transpile) but not run.
+  repeats the test with shallow random circuits. Only 3 qubits at depth 2 have run on
+  hardware, once.
 - **The two-copy model is physics-informed.** Its pairwise blocks and its
   readouts ("any pair reads 11", "an odd number of pairs read 11") are designed
   so that the SWAP test is expressible. Training finds it, with weight sharing or
@@ -852,11 +890,11 @@ results/         JSON, Markdown tables and charts for every stage, dependency au
 - **Qiskit is pinned below 2**, as in AGI. `SamplerQNN`'s exact reference
   `Sampler` (used in the tests) is removed in Qiskit 2.
 - **Hardware numbers are small-sample.** Stage 4 has 40 test states × 2 runs per
-  task, and stage 7 has 60 × 2. With these sizes, accuracy differences under
+  task, stage 7 has 60 × 2, and stage 8 has 60 × 1. With these sizes, accuracy differences under
   about 0.05 are not significant (Wilson intervals in
   [results/review_hardware.md](results/review_hardware.md)). Only small sizes
-  have run on a real device: 2-qubit entanglement and purity, and the 4-qubit
-  Ising chain. Two runs give one estimate of run-to-run spread, not a
+  have run on a real device: 2-qubit entanglement, 2- and 3-qubit purity, and the
+  4-qubit Ising chain. Two runs give one estimate of run-to-run spread, not a
   distribution.
 - **Seed uncertainty.** Stages 1, 2 and 6 report one seed in their own tables.
   [review_seeds.py](review_seeds.py) reruns them over 5 seeds (results in
