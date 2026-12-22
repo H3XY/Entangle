@@ -232,5 +232,28 @@
       112,
       118
     ]
+  },
+  {
+    "job_id": "dckuntks3rfc73bcsigg",
+    "backend": "ibm_fez",
+    "simulator": false,
+    "label": "stage8 ibm_fez_run2",
+    "submitted_utc": "2026-12-22T03:18:09.165729+00:00",
+    "finished_utc": "2026-12-22T03:21:33.682653+00:00",
+    "circuits": 2800,
+    "total_shots": 151100,
+    "estimated_seconds": 45.1,
+    "quantum_seconds": 47.0,
+    "seed_transpiler": 0,
+    "physical_qubits": [
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      118
+    ]
   }
 ]
