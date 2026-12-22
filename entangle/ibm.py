@@ -76,7 +76,10 @@ def set_replay(source="ibm"):
     raw = report.path("ibm_raw")
     for j in json.load(open(report.path(JOB_LOG))):
         suffix = "counts.json" if source == "ibm" else f"{source.lower()}.counts.json"
-        data = json.load(open(os.path.join(raw, f"{j['job_id']}.{suffix}")))
+        saved = os.path.join(raw, f"{j['job_id']}.{suffix}")
+        if not os.path.exists(saved):   # e.g. an ibm_fez job has no FakeMarrakesh replay
+            continue
+        data = json.load(open(saved))
         with gzip.open(os.path.join(raw, f"{j['job_id']}.qpy.gz"), "rb") as f:
             circuits = qpy.load(f)
         REPLAY[j["label"]] = (dict(j, replay_source=source, backend=data["backend"]), data["counts"], circuits)
